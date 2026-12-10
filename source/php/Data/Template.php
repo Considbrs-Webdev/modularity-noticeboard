@@ -92,6 +92,7 @@ class Template {
             }
         }
 
+        $data['noticeExternalLink'] = \ModularityNoticeboard\Integration\NovaPublicationEndpoint::externalLink($postId);
         $data['noticeSingleTags'] = $noticeTags;
         $data['noticeTypeName'] = $typeName;
         $data['noticePublishDateFormatted'] = $publishFormatted;

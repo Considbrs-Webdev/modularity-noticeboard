@@ -759,3 +759,63 @@ msgstr "Logga integrationsanrop"
 #: source/php/AcfFields/php/notice-general-settings.php:93
 msgid "Logs incoming requests to the integration endpoints (including payloads, but never credentials) to a protected file in the uploads folder (uploads/noticeboard-logs). Turn on while troubleshooting and off again afterwards, since payloads may contain personal data."
 msgstr "Loggar inkommande anrop till integrationernas endpoints (inklusive payload, men aldrig inloggningsuppgifter) till en skyddad fil i uploads-mappen (uploads/noticeboard-logs). Slå på vid felsökning och stäng av igen efteråt, eftersom payloads kan innehålla personuppgifter."
+
+#: source/php/Integration/Admin.php
+msgid "Integration types"
+msgstr "Integrationstyper"
+
+#: source/php/Integration/Admin.php
+msgid "General API"
+msgstr "Generellt API"
+
+#: source/php/Integration/Admin.php
+msgid "Nova display settings"
+msgstr "Visningsinställningar för Nova"
+
+#: source/php/Integration/Admin.php
+msgid "Control how notices from Sokigo Nova are presented."
+msgstr "Styr hur notiser från Sokigo Nova visas."
+
+#: source/php/Integration/Admin.php
+msgid "Case details"
+msgstr "Ärendeuppgifter"
+
+#: source/php/Integration/Admin.php
+msgid "Show case details below the notice text"
+msgstr "Visa ärendeuppgifter under notisens text"
+
+#: source/php/Integration/Admin.php
+msgid "Case ID, estate, decision, decision number and dates. Turn this off if Nova already includes them in the notice text. Applies to notices published after this update; older notices keep their details in the text."
+msgstr "Ärendenummer, fastighet, beslut, beslutsnummer och datum. Stäng av om Nova redan skickar med dem i notisens text. Gäller notiser som publiceras efter denna uppdatering; äldre notiser behåller uppgifterna i texten."
+
+#: source/php/Integration/Admin.php
+msgid "Save display settings"
+msgstr "Spara visningsinställningar"
+
+#: source/php/Integration/Admin.php
+msgid "External link"
+msgstr "Extern länk"
+
+#: source/php/Integration/Admin.php
+msgid "Notice (type 1)"
+msgstr "Kungörelse (typ 1)"
+
+#: source/php/Integration/Admin.php
+msgid "Decision (type 2)"
+msgstr "Beslut (typ 2)"
+
+#: source/php/Integration/Admin.php
+msgid "Type 3"
+msgstr "Typ 3"
+
+#: source/php/Integration/Admin.php
+msgid "External link text"
+msgstr "Text för extern länk"
+
+#: source/php/Integration/Admin.php
+msgid "Nova can send a link with a notice, for example for responding as a neighbour. Nova does not send a title for it, so enter the link text for each notice type. Leave empty to show \"External link\". The link is shown at the bottom of the notice."
+msgstr "Nova kan skicka med en länk till en notis, till exempel för att lämna svar som granne. Nova skickar ingen rubrik för den, så ange länktexten för varje notistyp. Lämna tomt för att visa \"Extern länk\". Länken visas längst ner i notisen."
+
+#: source/php/Integration/Admin.php
+msgid "Show the external link from Nova at the bottom of the notice"
+msgstr "Visa den externa länken från Nova längst ner i notisen"

@@ -7,9 +7,18 @@ final class Admin
     public const PAGE = 'noticeboard-integrations';
     private $pageHook = null;
 
-    public static function url(): string
+    public const TABS = ['api', 'nova'];
+
+    public static function url(string $tab = 'api'): string
     {
-        return admin_url('edit.php?post_type=noticeboard_notice&page=' . self::PAGE);
+        $url = admin_url('edit.php?post_type=noticeboard_notice&page=' . self::PAGE);
+        return $tab === 'api' || !in_array($tab, self::TABS, true) ? $url : $url . '&tab=' . $tab;
+    }
+
+    private function currentTab(): string
+    {
+        $tab = isset($_GET['tab']) && is_string($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'api';
+        return in_array($tab, self::TABS, true) ? $tab : 'api';
     }
 
     public function menu(): void
@@ -27,10 +36,20 @@ final class Admin
         $operation = isset($_POST['operation']) && is_string($_POST['operation']) ? wp_unslash($_POST['operation']) : '';
         $tokens = new Tokens();
         $result = null;
+        $tab = in_array($operation, ['nova', 'nova_display'], true) ? 'nova' : 'api';
         if (in_array($operation, ['create', 'rotate'], true) && !is_ssl()) {
             wp_die(esc_html__('Use HTTPS to create or rotate tokens.', 'modularity-noticeboard'), '', ['response' => 403]);
         }
-        if ($operation === 'nova') {
+        if ($operation === 'nova_display') {
+            update_option(NovaPublicationEndpoint::SHOW_DETAILS_OPTION, !empty($_POST['show_details']) ? '1' : '0', false);
+            update_option(NovaPublicationEndpoint::SHOW_LINK_OPTION, !empty($_POST['show_link']) ? '1' : '0', false);
+            $labels = [];
+            foreach ([1, 2, 3] as $type) {
+                $value = isset($_POST['link_labels'][$type]) && is_string($_POST['link_labels'][$type]) ? $_POST['link_labels'][$type] : '';
+                $labels[$type] = mb_substr(sanitize_text_field(wp_unslash($value)), 0, 100);
+            }
+            update_option(NovaPublicationEndpoint::LINK_LABELS_OPTION, $labels, false);
+        } elseif ($operation === 'nova') {
             update_option(NovaPublicationEndpoint::ENABLED_OPTION, !empty($_POST['enabled']) ? '1' : '0', false);
         } elseif ($operation === 'create') {
             $source = $this->text('source');
@@ -81,10 +100,10 @@ final class Admin
                 $message .= '<p><textarea readonly rows="3" style="width:100%;box-sizing:border-box" aria-label="' . esc_attr__('Noticeboard token', 'modularity-noticeboard') . '">' . esc_textarea($result['token']) . '</textarea></p>';
                 $status = 200;
             }
-            $message .= '<p><a class="button" href="' . esc_url(self::url()) . '">' . esc_html__('Back to integrations', 'modularity-noticeboard') . '</a></p>';
+            $message .= '<p><a class="button" href="' . esc_url(self::url($tab)) . '">' . esc_html__('Back to integrations', 'modularity-noticeboard') . '</a></p>';
             wp_die($message, $title, ['response' => $status]);
         }
-        wp_safe_redirect(self::url());
+        wp_safe_redirect(self::url($tab));
         exit;
     }
 
@@ -107,6 +126,13 @@ final class Admin
             <h1><?php esc_html_e('Noticeboard integrations', 'modularity-noticeboard'); ?></h1>
             <p class="nb-integrations-intro"><?php esc_html_e('Connect external systems to publish notices on your noticeboard.', 'modularity-noticeboard'); ?></p>
 
+            <?php $tab = $this->currentTab(); ?>
+            <nav class="nav-tab-wrapper" aria-label="<?php esc_attr_e('Integration types', 'modularity-noticeboard'); ?>">
+                <a href="<?php echo esc_url(self::url('api')); ?>" class="nav-tab <?php echo $tab === 'api' ? 'nav-tab-active' : ''; ?>"<?php echo $tab === 'api' ? ' aria-current="page"' : ''; ?>><?php esc_html_e('General API', 'modularity-noticeboard'); ?></a>
+                <a href="<?php echo esc_url(self::url('nova')); ?>" class="nav-tab <?php echo $tab === 'nova' ? 'nav-tab-active' : ''; ?>"<?php echo $tab === 'nova' ? ' aria-current="page"' : ''; ?>>Sokigo Nova</a>
+            </nav>
+
+            <?php if ($tab === 'api') : ?>
             <section class="nb-integration-card" aria-labelledby="nb-api-heading">
                 <div class="nb-integration-card-header">
                     <h2 id="nb-api-heading"><?php esc_html_e('General publication API', 'modularity-noticeboard'); ?></h2>
@@ -234,6 +260,7 @@ final class Admin
                 </section>
             </div>
 
+            <?php else : ?>
             <?php $nova = NovaPublicationEndpoint::getStatus(); ?>
             <section class="nb-integration-card" aria-labelledby="nb-nova-heading">
                 <div class="nb-integration-card-header">
@@ -262,6 +289,43 @@ final class Admin
                     </form>
                 </div>
             </section>
+
+            <?php if ($nova['enabled']) : ?>
+            <section class="nb-integration-card" aria-labelledby="nb-nova-display-heading">
+                <div class="nb-integration-card-header">
+                    <h2 id="nb-nova-display-heading"><?php esc_html_e('Nova display settings', 'modularity-noticeboard'); ?></h2>
+                    <p><?php esc_html_e('Control how notices from Sokigo Nova are presented.', 'modularity-noticeboard'); ?></p>
+                </div>
+                <div class="nb-integration-card-body">
+                    <?php $this->form('nova_display'); ?>
+                    <table class="form-table" role="presentation">
+                        <tr><th scope="row"><?php esc_html_e('Case details', 'modularity-noticeboard'); ?></th>
+                            <td><label><input type="checkbox" name="show_details" value="1" <?php checked(NovaPublicationEndpoint::showDetails()); ?>> <?php esc_html_e('Show case details below the notice text', 'modularity-noticeboard'); ?></label>
+                                <p class="description"><?php esc_html_e('Case ID, estate, decision, decision number and dates. Turn this off if Nova already includes them in the notice text. Applies to notices published after this update; older notices keep their details in the text.', 'modularity-noticeboard'); ?></p></td></tr>
+                        <tr><th scope="row"><?php esc_html_e('External link', 'modularity-noticeboard'); ?></th>
+                            <td><label><input type="checkbox" id="nb-show-link" name="show_link" value="1" <?php checked(NovaPublicationEndpoint::showLink()); ?>> <?php esc_html_e('Show the external link from Nova at the bottom of the notice', 'modularity-noticeboard'); ?></label></td></tr>
+                        <tr id="nb-link-labels-row"<?php echo NovaPublicationEndpoint::showLink() ? '' : ' hidden'; ?>><th scope="row"><?php esc_html_e('External link text', 'modularity-noticeboard'); ?></th>
+                            <td><fieldset>
+                                <legend class="screen-reader-text"><?php esc_html_e('External link text', 'modularity-noticeboard'); ?></legend>
+                                <?php foreach ([1 => __('Notice (type 1)', 'modularity-noticeboard'), 2 => __('Decision (type 2)', 'modularity-noticeboard'), 3 => __('Type 3', 'modularity-noticeboard')] as $type => $typeLabel) : ?>
+                                    <p><label for="nb-link-label-<?php echo esc_attr((string) $type); ?>"><?php echo esc_html($typeLabel); ?></label><br>
+                                        <input id="nb-link-label-<?php echo esc_attr((string) $type); ?>" class="regular-text" name="link_labels[<?php echo esc_attr((string) $type); ?>]" maxlength="100" value="<?php echo esc_attr(NovaPublicationEndpoint::linkLabels()[$type]); ?>" placeholder="<?php esc_attr_e('External link', 'modularity-noticeboard'); ?>"></p>
+                                <?php endforeach; ?>
+                                <p class="description"><?php esc_html_e('Nova can send a link with a notice, for example for responding as a neighbour. Nova does not send a title for it, so enter the link text for each notice type. Leave empty to show "External link". The link is shown at the bottom of the notice.', 'modularity-noticeboard'); ?></p>
+                            </fieldset></td></tr>
+                    </table>
+                    <?php submit_button(__('Save display settings', 'modularity-noticeboard')); ?>
+                    </form>
+                    <script>
+                        (function () {
+                            var box = document.getElementById('nb-show-link'), row = document.getElementById('nb-link-labels-row');
+                            if (box && row) { box.addEventListener('change', function () { row.hidden = !box.checked; }); }
+                        })();
+                    </script>
+                </div>
+            </section>
+            <?php endif; ?>
+            <?php endif; ?>
         </div>
         <?php
     }

@@ -681,3 +681,63 @@ msgstr ""
 #: source/php/AcfFields/php/notice-general-settings.php:93
 msgid "Logs incoming requests to the integration endpoints (including payloads, but never credentials) to a protected file in the uploads folder (uploads/noticeboard-logs). Turn on while troubleshooting and off again afterwards, since payloads may contain personal data."
 msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "Integration types"
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "General API"
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "Nova display settings"
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "Control how notices from Sokigo Nova are presented."
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "Case details"
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "Show case details below the notice text"
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "Case ID, estate, decision, decision number and dates. Turn this off if Nova already includes them in the notice text. Applies to notices published after this update; older notices keep their details in the text."
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "Save display settings"
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "External link"
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "Notice (type 1)"
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "Decision (type 2)"
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "Type 3"
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "External link text"
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "Nova can send a link with a notice, for example for responding as a neighbour. Nova does not send a title for it, so enter the link text for each notice type. Leave empty to show \"External link\". The link is shown at the bottom of the notice."
+msgstr ""
+
+#: source/php/Integration/Admin.php
+msgid "Show the external link from Nova at the bottom of the notice"
+msgstr ""

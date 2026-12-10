@@ -42,3 +42,4 @@
     .nb-integrations .form-table .nb-integration-terms label { min-height: 28px; line-height: 28px; }
     .nb-integration-checks { gap: 16px; }
 }
+.nb-integrations .nav-tab-wrapper { margin-bottom: 20px; }

@@ -17,6 +17,7 @@ class Posttype {
         add_action('add_meta_boxes', [$this, 'remove_taxonomy_meta_box'], 11);
 
         add_filter('post_type_link', [$this, 'filter_post_permalink'], 10, 2);
+        add_filter('the_content', [\ModularityNoticeboard\Integration\NovaPublicationEndpoint::class, 'appendDetails'], 19);
         add_filter('the_content', [$this, 'append_protocol_link'], 20);
     }
 

@@ -13,6 +13,10 @@ final class NovaPublicationEndpoint
     public const USERNAME_CONSTANT = 'SOKIGO_NOVA_PUBLISH_USERNAME';
     public const PASSWORD_CONSTANT = 'SOKIGO_NOVA_PUBLISH_PASSWORD';
     public const ENABLED_OPTION = 'noticeboard_nova_enabled';
+    public const SHOW_DETAILS_OPTION = 'noticeboard_nova_show_details';
+    public const DETAILS_META = '_noticeboard_nova_details';
+    public const SHOW_LINK_OPTION = 'noticeboard_nova_show_link';
+    public const LINK_LABELS_OPTION = 'noticeboard_nova_link_labels';
 
     public static function isConfigured(): bool
     {
@@ -22,6 +26,75 @@ final class NovaPublicationEndpoint
     public static function isEnabled(): bool
     {
         return (bool) get_option(self::ENABLED_OPTION, true);
+    }
+
+    public static function showDetails(): bool
+    {
+        return (bool) get_option(self::SHOW_DETAILS_OPTION, true);
+    }
+
+    public static function showLink(): bool
+    {
+        return (bool) get_option(self::SHOW_LINK_OPTION, true);
+    }
+
+    /** @return array<int, string> Configured external link text per Nova type (1-3); empty means the default. */
+    public static function linkLabels(): array
+    {
+        $saved = get_option(self::LINK_LABELS_OPTION, []);
+        $labels = [];
+        foreach ([1, 2, 3] as $type) {
+            $labels[$type] = is_array($saved) && isset($saved[$type]) && is_string($saved[$type]) ? $saved[$type] : '';
+        }
+        return $labels;
+    }
+
+    /** The external link sent by Nova for a notice, with its configured text, or null when there is none. */
+    public static function externalLink(int $postId): ?array
+    {
+        if (!self::showLink()) {
+            return null;
+        }
+        $details = get_post_meta($postId, self::DETAILS_META, true);
+        $url = is_array($details) && is_string($details['externalUrl'] ?? null) ? $details['externalUrl'] : '';
+        if ($url === '') {
+            return null;
+        }
+        $type = (int) ($details['type'] ?? 0);
+        $label = self::linkLabels()[$type] ?? '';
+        return ['url' => $url, 'label' => $label !== '' ? $label : __('External link', 'modularity-noticeboard')];
+    }
+
+    /** Labels for the case details stored with each Nova notice, in display order. */
+    public static function detailLabels(): array
+    {
+        return ['id' => __('Case ID', 'modularity-noticeboard'), 'estate' => __('Estate', 'modularity-noticeboard'),
+            'decision' => __('Decision', 'modularity-noticeboard'), 'decisionNumber' => __('Decision number', 'modularity-noticeboard'),
+            'decisionDate' => __('Decision date', 'modularity-noticeboard'), 'responseDate' => __('Response date', 'modularity-noticeboard')];
+    }
+
+    /** Appends the stored case details to a Nova notice, unless hidden in the integration settings. */
+    public static function appendDetails(string $content): string
+    {
+        $post = get_post();
+        if (is_admin() || !$post || $post->post_type !== Posttype::NOTICE_POST_TYPE || !self::showDetails()) {
+            return $content;
+        }
+        $details = get_post_meta($post->ID, self::DETAILS_META, true);
+        if (!is_array($details)) {
+            return $content;
+        }
+        $lines = [];
+        foreach (self::detailLabels() as $field => $label) {
+            $value = $details[$field] ?? '';
+            if (in_array($field, ['decisionDate', 'responseDate'], true)) {
+                $value = is_int($value) ? wp_date(get_option('date_format'), $value, wp_timezone()) : '';
+            }
+            if (is_string($value) && $value !== '') {
+                $lines[] = '<strong>' . esc_html($label) . ':</strong> ' . esc_html($value);
+            }
+        }
+        return $lines ? $content . '<p class="notice-nova-details">' . implode('<br>', $lines) . '</p>' : $content;
     }
 
     public static function getEndpointUrl(): string
@@ -161,6 +234,10 @@ final class NovaPublicationEndpoint
         }
         $valid['type_ids'] = array_values(array_unique($ids));
         $result = (new NoticeWriter())->upsert('nova', $type . ':' . $id, $valid, ['create', 'update'], true);
+        if (!is_wp_error($result)) {
+            // Case details are stored separately so they can be shown or hidden when the notice is displayed.
+            update_post_meta($result['post_id'], self::DETAILS_META, wp_slash($this->details($payload)));
+        }
         return is_wp_error($result) ? $result : new WP_REST_Response(['success' => true, 'post_id' => $result['post_id']], 200);
     }
 
@@ -170,24 +247,23 @@ final class NovaPublicationEndpoint
         if ((int) $payload['type'] === 1 && !empty($payload['publicNotification'])) {
             $content .= wpautop(esc_html(sanitize_text_field($payload['publicNotification'])));
         }
-        $details = [];
-        foreach (['id' => __('Case ID', 'modularity-noticeboard'), 'estate' => __('Estate', 'modularity-noticeboard'),
-            'decision' => __('Decision', 'modularity-noticeboard'), 'decisionNumber' => __('Decision number', 'modularity-noticeboard'),
-            'decisionDate' => __('Decision date', 'modularity-noticeboard'), 'responseDate' => __('Response date', 'modularity-noticeboard')] as $field => $label) {
+        return wp_kses_post((string) apply_filters('Modularity/Noticeboard/Nova/Content', $content, $payload));
+    }
+
+    private function details(array $payload): array
+    {
+        $url = isset($payload['externalUrl']) && is_string($payload['externalUrl']) ? trim($payload['externalUrl']) : '';
+        $details = ['type' => (int) $payload['type'],
+            'externalUrl' => strlen($url) <= 2000 ? esc_url_raw($url, ['http', 'https']) : ''];
+        foreach (array_keys(self::detailLabels()) as $field) {
             $value = $payload[$field] ?? '';
             if (in_array($field, ['decisionDate', 'responseDate'], true)) {
-                $value = Validation::timestamp($value) ? wp_date(get_option('date_format'), (int) $value, wp_timezone()) : '';
+                $details[$field] = Validation::timestamp($value) ? (int) $value : null;
             } else {
-                $value = sanitize_text_field((string) $value);
-            }
-            if ($value !== '') {
-                $details[] = '<strong>' . esc_html($label) . ':</strong> ' . esc_html($value);
+                $details[$field] = sanitize_text_field((string) $value);
             }
         }
-        if ($details) {
-            $content .= '<p>' . implode('<br>', $details) . '</p>';
-        }
-        return wp_kses_post((string) apply_filters('Modularity/Noticeboard/Nova/Content', $content, $payload));
+        return $details;
     }
 
     /** Nova credentials are not WordPress Application Passwords. Scope the exemption to this route. */

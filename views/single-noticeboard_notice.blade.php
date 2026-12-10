@@ -35,6 +35,8 @@
             @show
             @section('article.content.after')@show
 
+            @includeWhen(!empty($noticeExternalLink ?? null), 'partials.notice-external-link')
+
             {!! $hook->articleContentAfter ?? '' !!}
 
             @section('content.below')
