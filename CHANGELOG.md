@@ -5,6 +5,27 @@ All notable changes to this project are documented here in English.
 The format follows Keep a Changelog and Semantic Versioning. These first releases
 were published retroactively; the dates below are their publication dates.
 
+## [1.4.0] - 2026-12-10
+
+### Added
+
+- The integrations page is split into two tabs: General API and Sokigo Nova.
+- Sokigo Nova display settings, shown once the integration is enabled:
+  - Case details (case ID, estate, decision, decision number and dates) can be hidden, for example when Nova already includes them in the notice text.
+  - The `externalUrl` sent by Nova is shown as a link at the bottom of the notice, for example for responding as a neighbour. The link text is configured per Nova type, defaults to "External link" and is shown with the external link icon. The link can be turned off. Only `http` and `https` links are accepted.
+
+### Changed
+
+- Nova case details are stored as post meta and rendered when the notice is displayed, instead of being written into the notice content. Notices published earlier keep their details in the content until Nova publishes them again; the new settings apply to notices published after updating.
+
+### Fixed
+
+- Restored the spacing between the notice type tags and the publication and take-down dates on the notice page.
+
+### Rollout
+
+- Run `npm run build` on deployment; compiled assets are not tracked in Git.
+
 ## [1.3.0] - 2026-11-12
 
 ### Added
